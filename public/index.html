@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ef">
+    <meta name="description" content="A simple dashboard for managing product inventory.">
+    <title>CampusHub — Inventory</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="CampusHub inventory home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>campus<span class="brand-strong">hub</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="workspace-label">INVENTORY WORKSPACE</span>
+          <span class="connection"><span class="connection-dot"></span> API connected</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR CAMPUS, ORGANIZED</p>
+            <h1 id="page-title">Product inventory</h1>
+            <p class="intro-copy">A clear view of what you have, where it belongs, and what is ready to use.</p>
+          </div>
+          <button class="button button-primary" id="add-product-button" type="button">
+            <span class="plus" aria-hidden="true">+</span> Add product
+          </button>
+        </section>
+
+        <section class="summary-grid" aria-label="Inventory summary">
+          <article class="summary-card summary-card-featured">
+            <div class="summary-top"><span>PRODUCTS SHOWN</span><span class="summary-symbol symbol-sage" aria-hidden="true">▦</span></div>
+            <p class="summary-value" id="metric-products">—</p>
+            <p class="summary-caption" id="metric-products-caption">Loading your inventory</p>
+          </article>
+          <article class="summary-card">
+            <div class="summary-top"><span>UNITS ON HAND</span><span class="summary-symbol symbol-teal" aria-hidden="true">↗</span></div>
+            <p class="summary-value" id="metric-units">—</p>
+            <p class="summary-caption">Across the products shown</p>
+          </article>
+          <article class="summary-card">
+            <div class="summary-top"><span>CATEGORIES</span><span class="summary-symbol symbol-sand" aria-hidden="true">◷</span></div>
+            <p class="summary-value" id="metric-categories">—</p>
+            <p class="summary-caption">In the current view</p>
+          </article>
+        </section>
+
+        <section class="inventory-panel" aria-labelledby="inventory-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow panel-eyebrow">THE CATALOG</p>
+              <h2 id="inventory-heading">Your products</h2>
+            </div>
+            <button class="button button-quiet" id="refresh-button" type="button" aria-label="Refresh products">
+              <span class="refresh-icon" aria-hidden="true">↻</span> Refresh
+            </button>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-control">
+              <label for="category-filter">Filter by category</label>
+              <input id="category-filter" type="search" list="category-options" placeholder="All categories" autocomplete="off">
+              <datalist id="category-options"></datalist>
+            </div>
+            <p class="result-count" id="result-count" aria-live="polite"></p>
+          </div>
+
+          <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+          <div class="table-wrap" id="table-wrap" aria-busy="false">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">PRODUCT</th>
+                  <th scope="col">CATEGORY</th>
+                  <th scope="col">PRICE</th>
+                  <th scope="col">QUANTITY</th>
+                  <th scope="col">STATUS</th>
+                  <th scope="col"><span class="visually-hidden">ACTIONS</span></th>
+                </tr>
+              </thead>
+              <tbody id="product-list"></tbody>
+            </table>
+            <div class="empty-state" id="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">⌕</span>
+              <h3 id="empty-title">No products found</h3>
+              <p id="empty-copy">Try another category or add a product to get started.</p>
+            </div>
+          </div>
+          <div class="panel-footer"><span class="footer-leaf" aria-hidden="true">✳</span> Inventory changes are saved to your running API.</div>
+        </section>
+        <footer class="page-footer">CampusHub <span>·</span> Product Inventory Management</footer>
+      </main>
+    </div>
+
+    <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
+      <form id="product-form" novalidate>
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow panel-eyebrow" id="dialog-kicker">NEW ITEM</p>
+            <h2 id="dialog-title">Add a product</h2>
+          </div>
+          <button class="icon-button" id="close-dialog" type="button" aria-label="Close form">×</button>
+        </div>
+        <input id="product-id" name="id" type="hidden">
+        <div class="form-grid">
+          <div class="field field-wide">
+            <label for="product-name">Product name</label>
+            <input id="product-name" name="name" type="text" maxlength="80" placeholder="e.g. Wireless Mouse" required>
+            <small class="field-error" data-error="name"></small>
+          </div>
+          <div class="field">
+            <label for="product-category">Category</label>
+            <input id="product-category" name="category" type="text" maxlength="50" placeholder="e.g. Electronics" required>
+            <small class="field-error" data-error="category"></small>
+          </div>
+          <div class="field">
+            <label for="product-price">Price <span>(INR)</span></label>
+            <div class="input-prefix"><span aria-hidden="true">₹</span><input id="product-price" name="price" type="number" min="0" step="0.01" placeholder="0.00" required></div>
+            <small class="field-error" data-error="price"></small>
+          </div>
+          <div class="field">
+            <label for="product-quantity">Quantity</label>
+            <input id="product-quantity" name="quantity" type="number" min="0" step="1" placeholder="0" required>
+            <small class="field-error" data-error="quantity"></small>
+          </div>
+          <div class="field">
+            <label for="product-stock">Stock status</label>
+            <select id="product-stock" name="inStock" required>
+              <option value="true">In stock</option>
+              <option value="false">Out of stock</option>
+            </select>
+            <small class="field-error" data-error="inStock"></small>
+          </div>
+        </div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancel-dialog" type="button">Cancel</button>
+          <button class="button button-primary" id="save-button" type="submit">Save product</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
