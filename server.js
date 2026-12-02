@@ -1,84 +1,117 @@
+const express = require('express');
 
-const express=require('express');
-const app=express();
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
 app.use(express.json());
-let products=[
-{id:301,name:"Wireless Mouse",category:"Electronics",price:799,quantity:25,inStock:true},
-{id:302,name:"Notebook",category:"Stationery",price:60,quantity:100,inStock:true},
-{id:303,name:"USB Keyboard",category:"Electronics",price:999,quantity:0,inStock:false}
+
+// Records reset whenever the server restarts; no database is used.
+const products = [
+  { id: 301, name: 'Wireless Mouse', category: 'Electronics', price: 799, quantity: 25, inStock: true },
+  { id: 302, name: 'Notebook', category: 'Stationery', price: 60, quantity: 100, inStock: true },
+  { id: 303, name: 'USB Keyboard', category: 'Electronics', price: 999, quantity: 0, inStock: false },
 ];
-// GET
-app.get('/api/products',(req,res)=>{
-    res.status(200).json(products);
-});
-// POST
-app.post('/api/products',(req,res)=>{
-    const {name,category,price,quantity,inStock}=req.body;
-    if(typeof name!=='string'||!name.trim()||
-       typeof category!=='string'||!category.trim()||
-       typeof price!=='number'||price<0||
-       !Number.isInteger(quantity)||quantity<0||
-       typeof inStock!=='boolean'){
-        return res.status(400).json({message:"Invalid product details"});
-    }
-    const newProduct={
-        id:Math.max(...products.map(p=>p.id),300)+1,
-        name,category,price,quantity,inStock
-    };
-    products.push(newProduct);
-    res.status(201).json(newProduct);
-});
-// FILTER
-app.get('/api/products/filter',(req,res)=>{
-    const category=req.query.category;
-    if(!category){
-        return res.status(400).json({message:"Category is required"});
-    }
-    const result=products.filter(p=>
-        p.category.toLowerCase()===category.toLowerCase()
-    );
-    res.status(200).json(result);
-});
-// GET
-app.get('/api/products/:id',(req,res)=>{
-    const product=products.find(p=>p.id===Number(req.params.id));
+let nextProductId = 304;
 
-    if(!product){
-        return res.status(404).json({message:"Product not found"});
-    }
+function validateProduct(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return 'Request body must be a JSON object.';
+  }
 
-    res.status(200).json(product);
+  const { name, category, price, quantity, inStock } = body;
+  if (typeof name !== 'string' || !name.trim()) return 'Name must be a non-empty string.';
+  if (typeof category !== 'string' || !category.trim()) return 'Category must be a non-empty string.';
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return 'Price must be a non-negative number.';
+  if (!Number.isInteger(quantity) || quantity < 0) return 'Quantity must be a non-negative integer.';
+  if (typeof inStock !== 'boolean') return 'inStock must be a boolean.';
+  return null;
+}
+
+function findProduct(id) {
+  if (!/^\d+$/.test(id)) return undefined;
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId < 1) return undefined;
+  return products.find((product) => product.id === numericId);
+}
+
+app.get('/api/products', (req, res) => {
+  res.status(200).json(products);
 });
-// PUT
-app.put('/api/products/:id',(req,res)=>{
-    const product=products.find(p=>p.id===Number(req.params.id));
-    if(!product){
-        return res.status(404).json({message:"Product not found"});
-    }
-    const {name,category,price,quantity,inStock}=req.body;
-    if(typeof name!=='string'||!name.trim()||
-       typeof category!=='string'||!category.trim()||
-       typeof price!=='number'||price<0||
-       !Number.isInteger(quantity)||quantity<0||
-       typeof inStock!=='boolean'){
-        return res.status(400).json({message:"Invalid product details"});
-    }
-    product.name=name;
-    product.category=category;
-    product.price=price;
-    product.quantity=quantity;
-    product.inStock=inStock;
-    res.status(200).json(product);
+
+app.post('/api/products', (req, res) => {
+  const error = validateProduct(req.body);
+  if (error) return res.status(400).json({ message: error });
+
+  const product = {
+    id: nextProductId++,
+    name: req.body.name.trim(),
+    category: req.body.category.trim(),
+    price: req.body.price,
+    quantity: req.body.quantity,
+    inStock: req.body.inStock,
+  };
+  products.push(product);
+  return res.status(201).json(product);
 });
-// DELETE
-app.delete('/api/products/:id',(req,res)=>{
-    const index=products.findIndex(p=>p.id===Number(req.params.id));
-    if(index===-1){
-        return res.status(404).json({message:"Product not found"});
-    }
-    products.splice(index,1);
-    res.status(200).json({message:"Product deleted successfully"});
+
+// Keep this route above /:id so "filter" is not read as an ID.
+app.get('/api/products/filter', (req, res) => {
+  const category = req.query.category;
+  if (typeof category !== 'string' || !category.trim()) {
+    return res.status(400).json({ message: 'A category query parameter is required.' });
+  }
+
+  const matches = products.filter(
+    (product) => product.category.toLowerCase() === category.trim().toLowerCase(),
+  );
+  return res.status(200).json(matches);
 });
-app.listen(3000,()=>{
-    console.log("Server running on port 3000");
+
+app.get('/api/products/:id', (req, res) => {
+  const product = findProduct(req.params.id);
+  if (!product) return res.status(404).json({ message: 'Product not found.' });
+  return res.status(200).json(product);
 });
+
+app.put('/api/products/:id', (req, res) => {
+  const product = findProduct(req.params.id);
+  if (!product) return res.status(404).json({ message: 'Product not found.' });
+
+  const error = validateProduct(req.body);
+  if (error) return res.status(400).json({ message: error });
+
+  Object.assign(product, {
+    name: req.body.name.trim(),
+    category: req.body.category.trim(),
+    price: req.body.price,
+    quantity: req.body.quantity,
+    inStock: req.body.inStock,
+  });
+  return res.status(200).json(product);
+});
+
+app.delete('/api/products/:id', (req, res) => {
+  const product = findProduct(req.params.id);
+  if (!product) return res.status(404).json({ message: 'Product not found.' });
+
+  products.splice(products.indexOf(product), 1);
+  return res.status(200).json({ message: 'Product deleted successfully.' });
+});
+
+// Return JSON for malformed JSON bodies and other parser errors.
+app.use((error, req, res, next) => {
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).json({ message: 'Request body contains invalid JSON.' });
+  }
+  return next(error);
+});
+
+app.use((req, res) => {
+  res.status(404).json({ message: 'Route not found.' });
+});
+
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`CampusHub Product API listening on http://localhost:${PORT}`));
+}
+
+module.exports = app;

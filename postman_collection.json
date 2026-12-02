@@ -1,0 +1,69 @@
+{
+  "info": {
+    "_postman_id": "f7d0ec04-1314-4cc2-a0e1-a42a6ea72829",
+    "name": "CampusHub Product Record API",
+    "description": "Assessment requests for the in-memory Express product API. Run in order; the create request saves the returned ID for later requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "createdProductId", "value": "304" }
+  ],
+  "item": [
+    {
+      "name": "1. Get all products (200)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });", "pm.test('Response is an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+    },
+    {
+      "name": "2. Create valid product (201)",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Water Bottle\",\n  \"category\": \"Accessories\",\n  \"price\": 299,\n  \"quantity\": 40,\n  \"inStock\": true\n}" }, "url": "{{baseUrl}}/api/products" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('createdProductId', pm.response.json().id);"] } }]
+    },
+    {
+      "name": "3. Reject invalid product (400)",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"category\": \"Accessories\",\n  \"price\": -5,\n  \"quantity\": 1.5,\n  \"inStock\": \"yes\"\n}" }, "url": "{{baseUrl}}/api/products" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400', function () { pm.response.to.have.status(400); });", "pm.test('Error is JSON', function () { pm.expect(pm.response.json()).to.have.property('message'); });"] } }]
+    },
+    {
+      "name": "4. Get existing product (200)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/301" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "5. Get nonexistent product (404)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/9999" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404', function () { pm.response.to.have.status(404); });"] } }]
+    },
+    {
+      "name": "6. Update existing product (200)",
+      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Wireless Mouse\",\n  \"category\": \"Electronics\",\n  \"price\": 749,\n  \"quantity\": 20,\n  \"inStock\": true\n}" }, "url": "{{baseUrl}}/api/products/301" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });", "pm.test('Price was updated', function () { pm.expect(pm.response.json().price).to.eql(749); });"] } }]
+    },
+    {
+      "name": "7. Update nonexistent product (404)",
+      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Water Bottle\",\n  \"category\": \"Accessories\",\n  \"price\": 299,\n  \"quantity\": 40,\n  \"inStock\": true\n}" }, "url": "{{baseUrl}}/api/products/9999" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404', function () { pm.response.to.have.status(404); });"] } }]
+    },
+    {
+      "name": "8. Delete existing product (200)",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/302" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "9. Delete nonexistent product (404)",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/9999" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404', function () { pm.response.to.have.status(404); });"] } }]
+    },
+    {
+      "name": "10. Filter matching category (200)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/filter?category=electronics" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });", "pm.test('Every result matches case-insensitively', function () { pm.response.json().forEach(function (item) { pm.expect(item.category.toLowerCase()).to.eql('electronics'); }); });"] } }]
+    },
+    {
+      "name": "11. Filter category with no matches (200, empty array)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/filter?category=Clothing" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', function () { pm.response.to.have.status(200); });", "pm.test('Response is an empty array', function () { pm.expect(pm.response.json()).to.eql([]); });"] } }]
+    }
+  ]
+}
